@@ -1,0 +1,197 @@
+<Window x:Class="CameraCenterTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CameraCenterTool"
+        Title="多相机中心姿态" Width="1180" Height="760" MinWidth="940" MinHeight="650"
+        WindowStartupLocation="CenterScreen" Loaded="WindowLoaded"
+        Background="#10161D" Foreground="#EAF2F8" FontFamily="Microsoft YaHei UI" FontSize="14"
+        UseLayoutRounding="True">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Panel" Color="#161F29"/>
+        <SolidColorBrush x:Key="Border" Color="#314152"/>
+        <SolidColorBrush x:Key="Muted" Color="#A6B8C8"/>
+        <SolidColorBrush x:Key="Accent" Color="#92D7FF"/>
+        <SolidColorBrush x:Key="Failure" Color="#FF9B98"/>
+        <Style TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="#EAF2F8"/>
+            <Setter Property="Background" Value="#253443"/>
+            <Setter Property="BorderBrush" Value="#425569"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="13,8"/>
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#A7C5DB"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#EAF2F8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value=".8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value=".46"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ViewButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="#1B2834"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <Style x:Key="Numeric" TargetType="{x:Type TextBlock}">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="Foreground" Value="#EAF2F8"/>
+            <Setter Property="Text" Value="—"/>
+        </Style>
+        <Style x:Key="AxisLabel" TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="多相机中心姿态" FontSize="29" FontWeight="SemiBold" Margin="0,0,0,13"/>
+
+        <Border Grid.Row="1" Padding="14,10" Margin="0,0,0,14" CornerRadius="9"
+                Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="相机组目录" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="0,0,14,0"/>
+                <TextBox x:Name="DirectoryInput" Grid.Column="1" MinHeight="36" Padding="9,4"
+                         VerticalContentAlignment="Center" Background="#111A22" Foreground="#EAF2F8"
+                         CaretBrush="#EAF2F8" SelectionBrush="#39749F" BorderBrush="{StaticResource Border}"
+                         ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                         AutomationProperties.Name="相机组目录" TextChanged="DirectoryChanged" KeyDown="DirectoryKeyDown"
+                         Text="E:\code\project\GB\3DLaserGlueInspection_WPF\3DLaserGlueInspection_WPF\bin\x64\Debug\Data\CamSet\迈德威视_kuka"/>
+                <Button Grid.Column="2" Content="选择目录…" Click="BrowseDirectory" Margin="8,0,0,0"/>
+                <Button Grid.Column="3" Content="读取" Click="Reload" Margin="8,0,0,0"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="310"/>
+            </Grid.ColumnDefinitions>
+            <Border CornerRadius="9" Background="#111A23" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="15,11,14,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="立体" Style="{StaticResource ViewButton}" Click="ShowOblique"/>
+                            <Button Content="正视平面" Style="{StaticResource ViewButton}" Click="ShowFront"/>
+                            <Button Content="沿平面看" Style="{StaticResource ViewButton}" Click="ShowEdge"/>
+                        </StackPanel>
+                        <TextBlock Text="中心坐标系" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <local:PoseViewport x:Name="View" Grid.Row="1"/>
+                    <Grid Grid.Row="2" Margin="15,10,14,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <WrapPanel>
+                            <TextBlock Text="● 局部 X" Foreground="#FF8987" Margin="0,0,13,0"/>
+                            <TextBlock Text="● 局部 Y" Foreground="#77D8A3" Margin="0,0,13,0"/>
+                            <TextBlock Text="● 局部 Z" Foreground="#70BCFF" Margin="0,0,13,0"/>
+                            <TextBlock Text="● 法向／中心 +Z" Foreground="#CAAAFF" Margin="0,0,13,0"/>
+                            <TextBlock Text="▱ 相机平面 Z = 0" Foreground="{StaticResource Muted}"/>
+                        </WrapPanel>
+                        <TextBlock Grid.Row="1" Text="拖动旋转 · 滚轮缩放"
+                                   Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" CornerRadius="9" Padding="17,15" Background="{StaticResource Panel}"
+                    BorderBrush="{StaticResource Border}" BorderThickness="1">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBlock Text="CenterInCam.dat" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,0,0,6"/>
+                        <Button x:Name="SaveButton" Content="保存外参…" IsEnabled="False" Click="SaveCenter"
+                                MinHeight="40" FontWeight="SemiBold" Background="{StaticResource Accent}"
+                                Foreground="#102233" BorderBrush="#B2E2FF"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="中心姿态" FontSize="20" FontWeight="SemiBold"/>
+                        <TextBlock Text="相对于 Cam1 · HALCON f 0" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,3,0,16"/>
+                        <TextBlock Text="平移 (mm)" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                        <UniformGrid Columns="3" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="X" Style="{StaticResource AxisLabel}"/>
+                                <TextBlock x:Name="TranslateX" Style="{StaticResource Numeric}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Y" Style="{StaticResource AxisLabel}"/>
+                                <TextBlock x:Name="TranslateY" Style="{StaticResource Numeric}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Z" Style="{StaticResource AxisLabel}"/>
+                                <TextBlock x:Name="TranslateZ" Style="{StaticResource Numeric}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="旋转 (°)" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                        <UniformGrid Columns="3" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Rx" Style="{StaticResource AxisLabel}"/>
+                                <TextBlock x:Name="RotateX" Style="{StaticResource Numeric}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Ry" Style="{StaticResource AxisLabel}"/>
+                                <TextBlock x:Name="RotateY" Style="{StaticResource Numeric}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Rz" Style="{StaticResource AxisLabel}"/>
+                                <TextBlock x:Name="RotateZ" Style="{StaticResource Numeric}"/>
+                            </StackPanel>
+                        </UniformGrid>
+                        <Border BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="单位法向 (X, Y, Z)" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="NormalValue" Text="—" Margin="0,4,0,0"
+                                           FontFamily="Consolas" FontSize="14" Foreground="#CAAAFF" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock x:Name="Status" Grid.Row="3" Text="等待读取相机外参" Foreground="{StaticResource Muted}"
+                   AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="1,10,1,0"/>
+    </Grid>
+</Window>
